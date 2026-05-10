@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PrintCalc UV</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --olive:      #3D5A40;
+  --sage:       #A6B8A0;
+  --sage-dim:   #7a9175;
+  --beige:      #F3F0EB;
+  --gold:       #B98C59;
+  --gold-light: #d4a96e;
+  --black:      #1a1a1a;
+  --green:      #7de891;
+  --red:        #ff7575;
+  --border:     rgba(166,184,160,0.2);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--black);
+  font-family: 'DM Mono', monospace;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px 16px 60px;
+  color: var(--beige);
+}
+.app { width: 100%; max-width: 420px; }
+
+/* ── HEADER ── */
+.header { text-align: center; padding: 22px 0 14px; }
+.header h1 { font-size: 0.82rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); font-weight: 500; }
+
+/* ── TABS ── */
+.tab-bar {
+  display: grid; grid-template-columns: 1fr 1fr 1fr;
+  background: rgba(0,0,0,0.35); border-radius: 14px;
+  padding: 4px; margin-bottom: 14px;
+  border: 1px solid var(--border); gap: 3px;
+}
+.tab-btn {
+  padding: 9px 4px; border: none; background: transparent;
+  color: var(--sage-dim); font-family: 'DM Mono', monospace;
+  font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; border-radius: 10px; transition: all 0.2s;
+}
+.tab-btn.active { background: var(--olive); color: var(--gold); border: 1px solid rgba(185,140,89,0.3); }
+
+/* ── CARD ── */
+.card { background: var(--olive); border-radius: 20px; border: 1px solid rgba(185,140,89,0.25); overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+
+/* ── SECTION ── */
+.section { padding: 15px 17px; border-bottom: 1px solid var(--border); }
+.section:last-child { border-bottom: none; }
+.section-label { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage-dim); margin-bottom: 11px; font-weight: 500; }
+
+/* ── FIELDS ── */
+.field { margin-bottom: 10px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 0.67rem; color: var(--sage); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.field input[type="number"] {
+  width: 100%; padding: 9px 13px;
+  border-radius: 10px; border: 1px solid rgba(166,184,160,0.25);
+  background: rgba(0,0,0,0.35); color: var(--beige);
+  font-family: 'DM Mono', monospace; font-size: 0.88rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none; appearance: none;
+}
+.field input[type="number"]:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(185,140,89,0.18); }
+.field-hint { font-size: 0.6rem; color: var(--sage-dim); margin-top: 5px; line-height: 1.5; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+/* ── INFO BOX ── */
+.info-box { background: rgba(185,140,89,0.07); border: 1px solid rgba(185,140,89,0.22); border-radius: 10px; padding: 10px 13px; margin-top: 10px; }
+.info-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.63rem; color: var(--sage); margin-bottom: 4px; }
+.info-row:last-child { margin-bottom: 0; }
+.info-val { color: var(--gold); font-weight: 500; flex-shrink: 0; margin-left: 8px; }
+.amort-bar { height: 3px; background: rgba(0,0,0,0.3); border-radius: 2px; margin: 7px 0 5px; overflow: hidden; }
+.amort-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); border-radius: 2px; transition: width 0.4s; width: 0%; }
+
+/* ── PLATFORM ── */
+.platform-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 9px; }
+.platform-card { position: relative; cursor: pointer; }
+.platform-card input[type="radio"] { display: none; }
+.platform-inner { padding: 9px 10px; background: rgba(0,0,0,0.25); border-radius: 10px; border: 1px solid var(--border); transition: all 0.2s; text-align: center; }
+.platform-card:hover .platform-inner { border-color: rgba(185,140,89,0.4); }
+.platform-card input:checked + .platform-inner { background: rgba(185,140,89,0.12); border-color: var(--gold); }
+.platform-name { font-size: 0.68rem; color: var(--beige); font-weight: 500; margin-bottom: 2px; }
+.platform-fee  { font-size: 0.58rem; color: var(--sage-dim); }
+.platform-card input:checked + .platform-inner .platform-name { color: var(--gold); }
+.platform-card input:checked + .platform-inner .platform-fee  { color: var(--gold-light); }
+.platform-detail { background: rgba(0,0,0,0.2); border-radius: 8px; padding: 7px 11px; font-size: 0.59rem; color: var(--sage-dim); line-height: 1.6; border: 1px solid var(--border); }
+
+/* ── TOGGLES ── */
+.toggle-group { display: flex; flex-direction: column; gap: 7px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid var(--border); cursor: pointer; transition: background 0.2s; }
+.toggle:hover { background: rgba(0,0,0,0.3); }
+.toggle span { font-size: 0.7rem; color: var(--sage); }
+.toggle-switch { width: 36px; height: 19px; background: rgba(0,0,0,0.4); border-radius: 10px; position: relative; flex-shrink: 0; margin-left: 10px; transition: background 0.2s; }
+.toggle-switch::after { content:''; position:absolute; width:13px; height:13px; background:var(--sage-dim); border-radius:50%; top:3px; left:3px; transition:transform 0.2s, background 0.2s; }
+input[type="checkbox"] { display: none; }
+input[type="checkbox"]:checked + .toggle-switch { background: rgba(185,140,89,0.4); }
+input[type="checkbox"]:checked + .toggle-switch::after { transform: translateX(17px); background: var(--gold); }
+.qty-badge { display:inline-block; background:rgba(185,140,89,0.15); border:1px solid rgba(185,140,89,0.35); color:var(--gold); font-size:0.56rem; letter-spacing:0.08em; padding:2px 7px; border-radius:20px; margin-left:6px; vertical-align:middle; }
+
+/* ── STICKER PREVIEW ── */
+.sticker-preview { display:flex; flex-direction:column; align-items:center; background:rgba(0,0,0,0.2); border-radius:12px; padding:14px 12px 10px; border:1px solid var(--border); margin-top:11px; }
+.sticker-preview svg { display:block; }
+.sticker-caption { font-size:0.58rem; color:var(--sage-dim); margin-top:8px; text-align:center; letter-spacing:0.05em; }
+
+/* ── RESULTS ── */
+.result { background: rgba(0,0,0,0.4); padding: 16px; }
+.result-main { text-align:center; margin-bottom:12px; padding:16px 12px; background:rgba(185,140,89,0.08); border-radius:14px; border:1px solid rgba(185,140,89,0.3); }
+.result-label-sm { font-size:0.6rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--sage); margin-bottom:7px; font-weight:500; }
+.result-big { font-size:2.3rem; font-weight:500; color:#f0d090; line-height:1; }
+.result-sub { font-size:0.59rem; color:var(--sage-dim); margin-top:5px; }
+.divider { height:1px; background:var(--border); margin:12px 0; }
+.result-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:7px; }
+.result-cell { background:rgba(0,0,0,0.25); border-radius:10px; padding:9px 11px; border:1px solid var(--border); }
+.result-cell .lbl { font-size:0.57rem; color:var(--sage); letter-spacing:0.07em; text-transform:uppercase; margin-bottom:4px; }
+.result-cell .val { font-size:0.96rem; color:var(--beige); font-weight:500; }
+.result-amort { background:rgba(185,140,89,0.06); border:1px dashed rgba(185,140,89,0.3); border-radius:10px; padding:9px 13px; margin-bottom:7px; }
+.result-amort .lbl { font-size:0.57rem; color:var(--sage-dim); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:3px; }
+.result-amort .val { font-size:0.9rem; color:var(--gold); font-weight:500; }
+.result-amort .sub { font-size:0.57rem; color:var(--sage-dim); margin-top:3px; }
+.ink-total { background:rgba(94,196,111,0.07); border:1px solid rgba(94,196,111,0.2); border-radius:10px; padding:9px 13px; margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; }
+.ink-total .lbl { font-size:0.57rem; color:var(--sage); text-transform:uppercase; letter-spacing:0.07em; }
+.ink-total .sub { font-size:0.57rem; color:var(--sage-dim); margin-top:2px; }
+.ink-total .val { font-size:0.96rem; color:var(--green); font-weight:500; flex-shrink:0; margin-left:10px; }
+.revenue-cell { text-align:center; padding:11px; background:rgba(0,0,0,0.2); border-radius:10px; border:1px solid var(--border); margin-bottom:7px; }
+.revenue-cell .lbl { font-size:0.57rem; color:var(--sage); letter-spacing:0.07em; text-transform:uppercase; margin-bottom:4px; }
+.revenue-cell .val { font-size:1.25rem; color:#f0d090; font-weight:500; }
+.profit-block { text-align:center; padding:15px 12px; background:rgba(0,0,0,0.35); border-radius:14px; border:1px solid var(--border); margin-bottom:7px; }
+.profit-block .lbl { font-size:0.6rem; color:var(--sage); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:7px; font-weight:500; }
+.profit-val { font-size:2.1rem; font-weight:500; line-height:1; }
+.profit-val.green { color:var(--green); }
+.profit-val.red   { color:var(--red); }
+.metrics { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.metric { text-align:center; padding:9px 5px; background:rgba(0,0,0,0.2); border-radius:10px; border:1px solid var(--border); }
+.metric .lbl { font-size:0.54rem; color:var(--sage); margin-bottom:3px; }
+.metric .val { font-size:0.88rem; color:var(--beige); font-weight:500; }
+.btn-reset { width:100%; padding:13px; border:none; background:rgba(185,140,89,0.1); color:var(--gold-light); font-family:'DM Mono',monospace; font-size:0.7rem; letter-spacing:0.14em; cursor:pointer; transition:background 0.2s; text-transform:uppercase; }
+.btn-reset:hover { background:rgba(185,140,89,0.2); }
+
+/* ── SIMPLE CALCULATOR ── */
+.simple-calc { border-radius:20px; overflow:hidden; box-shadow:0 8px 32px rgba(0,0,0,0.4); }
+.calc-display { background:rgba(0,0,0,0.55); border:1px solid var(--border); border-bottom:none; border-radius:20px 20px 0 0; padding:22px 20px 18px; min-height:115px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; }
+.calc-expr { font-size:0.76rem; color:var(--sage-dim); min-height:19px; text-align:right; word-break:break-all; margin-bottom:3px; }
+.calc-result { font-size:2.9rem; font-weight:500; color:var(--beige); line-height:1.1; text-align:right; word-break:break-all; transition:color 0.15s; }
+.calc-result.flash { color:var(--gold); }
+.calc-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:rgba(0,0,0,0.5); border-radius:0 0 20px 20px; overflow:hidden; border:1px solid var(--border); border-top:none; }
+.calc-btn { padding:19px 8px; font-family:'DM Mono',monospace; font-size:1.1rem; font-weight:500; border:none; cursor:pointer; transition:filter 0.1s,opacity 0.1s; user-select:none; -webkit-tap-highlight-color:transparent; }
+.calc-btn:active { opacity:0.6; }
+.calc-btn.fn  { background:rgba(166,184,160,0.12); color:var(--sage); font-size:0.86rem; }
+.calc-btn.op  { background:rgba(185,140,89,0.18); color:var(--gold); }
+.calc-btn.eq  { background:var(--gold); color:var(--black); font-size:1.4rem; grid-row:span 2; }
+.calc-btn.num { background:rgba(0,0,0,0.3); color:var(--beige); }
+.calc-btn.zero{ background:rgba(0,0,0,0.3); color:var(--beige); grid-column:span 2; text-align:left; padding-left:24px; }
+.calc-btn:hover { filter:brightness(1.25); }
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header"><h1>PrintCalc UV</h1></div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn active" id="btn-uv"      onclick="switchTab('uv')">⬡ Impression UV</button>
+  <button class="tab-btn"        id="btn-sticker"  onclick="switchTab('sticker')">◎ Sticker</button>
+  <button class="tab-btn"        id="btn-simple"   onclick="switchTab('simple')">⊞ Calc</button>
+</div>
+
+<!-- ═══════════════════ TAB UV ═══════════════════ -->
+<div id="tab-uv">
+<div class="card">
+
+  <div class="section">
+    <div class="section-label">Coûts par pièce</div>
+    <div class="row-2">
+      <div class="field"><label>Support (€)</label><input id="pS" type="number" step="0.01" min="0" value="1"></div>
+      <div class="field"><label>Cartouche (€)</label><input id="pC" type="number" step="0.01" min="0" value="45"></div>
+    </div>
+    <div class="field">
+      <label>Consommation encre (ml/pièce)</label>
+      <input id="conso" type="number" step="0.01" min="0" value="0">
+      <div class="field-hint" id="uvInkDetail">Coût encre : 0.00 € · Cartouche : 100 ml</div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Maint. fixe (€)</label><input id="maintFixed" type="number" step="0.05" min="0" value="0.55"></div>
+      <div class="field"><label>Maint. var. (€)</label><input id="maintVar" type="number" step="0.01" min="0" value="0"></div>
+    </div>
+    <div class="field-hint">Maint. <strong>fixe</strong> divisée sur toutes les pièces du lot · <strong>var.</strong> × nb pièces.</div>
+    <div class="info-box">
+      <div class="info-row"><span>🖨️ Machine 2 699 € / 10 000 pcs</span><span class="info-val">0.27 € / pièce</span></div>
+      <div class="info-row"><span>Pièces cette session</span><span class="info-val" id="uvAmortQty">0</span></div>
+      <div class="info-row"><span>Poids sur le prix de vente</span><span class="info-val" id="uvAmortOnPrice">—</span></div>
+      <div class="amort-bar"><div class="amort-fill" id="uvAmortFill"></div></div>
+      <div class="field-hint" id="uvAmortMsg" style="text-align:center;">0.27 € inclus dans le coût unitaire</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Frais de port <span class="qty-badge">par commande</span></div>
+    <div class="field"><label>Frais de port (€)</label><input id="uvShip" type="number" step="0.01" min="0" value="0"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Plateforme de vente</div>
+    <div class="platform-grid">
+      <label class="platform-card"><input type="radio" name="uvPlatform" value="etsy" checked><div class="platform-inner"><div class="platform-name">Etsy</div><div class="platform-fee">10.5% + 0.50€</div></div></label>
+      <label class="platform-card"><input type="radio" name="uvPlatform" value="shopify_pay"><div class="platform-inner"><div class="platform-name">Shopify Pay</div><div class="platform-fee">1.9% + 0.30€</div></div></label>
+      <label class="platform-card"><input type="radio" name="uvPlatform" value="shopify_pp"><div class="platform-inner"><div class="platform-name">Shopify + PayPal</div><div class="platform-fee">5.49% + 0.49€</div></div></label>
+      <label class="platform-card"><input type="radio" name="uvPlatform" value="direct"><div class="platform-inner"><div class="platform-name">Vente directe</div><div class="platform-fee">0%</div></div></label>
+    </div>
+    <div class="platform-detail" id="uvPlatformDetail">6.5% commission · 4% Etsy Payments · 0.20€ mise en ligne · 0.30€ fixe · par transaction</div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Charges sociales</div>
+    <div class="toggle-group">
+      <label class="toggle" for="uvUrssaf"><span>URSSAF – Auto-entrepreneur BIC (12.3%)</span><input type="checkbox" id="uvUrssaf" checked><div class="toggle-switch"></div></label>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">Prix & objectif</div>
+    <div class="toggle-group" style="margin-bottom:11px;">
+      <label class="toggle" for="uvLotOn"><span>Vente en lot (bundle)</span><input type="checkbox" id="uvLotOn"><div class="toggle-switch"></div></label>
+    </div>
+    <div id="uvModeUnite">
+      <div class="row-2">
+        <div class="field"><label>Mon prix de vente (€)</label><input id="uvSale" type="number" step="0.01" min="0" value="0"></div>
+        <div class="field"><label>Marge cible (%)</label><input id="uvTarget" type="number" min="1" max="90" value="40"></div>
+      </div>
+      <div class="field-hint">Marge = bénéfice ÷ CA · après toutes charges.</div>
+    </div>
+    <div id="uvModeLot" style="display:none;">
+      <div class="row-2" style="margin-bottom:9px;">
+        <div class="field"><label>Qté du lot (pièces)</label><input id="uvLotQty" type="number" min="2" step="1" value="2"></div>
+        <div class="field"><label>Prix du lot (€)</label><input id="uvLotPrice" type="number" step="0.01" min="0" value="0"></div>
+      </div>
+      <div class="field"><label>Marge cible (%)</label><input id="uvTarget2" type="number" min="1" max="90" value="40"></div>
+      <div class="field-hint" id="uvLotUnitHint">Prix unitaire : 0.00 €</div>
+    </div>
+  </div>
+
+  <div class="result">
+    <div class="result-main">
+      <div class="result-label-sm" id="uvSuggestedLabel">Prix conseillé (unité)</div>
+      <div class="result-big" id="uvSuggested">0.00 €</div>
+      <div class="result-sub" id="uvSuggestedSub" style="display:none;"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="result-grid">
+      <div class="result-cell"><div class="lbl">Coût total</div><div class="val" id="uvCost">0.00 €</div></div>
+      <div class="result-cell"><div class="lbl">Coût / unité</div><div class="val" id="uvCostUnit">0.00 €</div></div>
+      <div class="result-cell"><div class="lbl">Seuil / unité</div><div class="val" id="uvBreakeven">0.00 €</div></div>
+      <div class="result-cell"><div class="lbl" id="uvSaleOutLabel">Ton prix / unité</div><div class="val" id="uvSaleOut">0.00 €</div></div>
+    </div>
+    <div class="result-amort">
+      <div class="lbl">🖨️ Impact machine / unité</div>
+      <div class="val">0.27 €</div>
+      <div class="sub" id="uvAmortUnitsNeeded">—</div>
+    </div>
+    <div class="ink-total">
+      <div><div class="lbl">💧 Coût total encre</div><div class="sub" id="uvInkQtyLabel">—</div></div>
+      <div class="val" id="uvInkTotal">0.00 €</div>
+    </div>
+    <div class="revenue-cell">
+      <div class="lbl">💼 Revenu de la vente (<span id="uvTxLabel">1 unité</span>)</div>
+      <div class="val" id="uvRevenue">0.00 €</div>
+    </div>
+    <div class="profit-block">
+      <div class="lbl">💰 Bénéfice net</div>
+      <div class="profit-val green" id="uvProfit">0.00 €</div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="lbl">📊 Marge réelle</div><div class="val" id="uvMargin">—</div></div>
+      <div class="metric"><div class="lbl">📈 × coût</div><div class="val" id="uvRatio">—</div></div>
+      <div class="metric"><div class="lbl">⚙️ Charges</div><div class="val" id="uvCharges">—</div></div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn-reset" onclick="uvReset()">↺ Réinitialiser</button></div>
+</div>
+</div>
+
+<!-- ═══════════════════ TAB STICKER ═══════════════════ -->
+<div id="tab-sticker" style="display:none;">
+<div class="card">
+
+  <!-- PRODUCTION -->
+  <div class="section">
+    <div class="section-label">Production</div>
+    <div class="row-2">
+      <div class="field"><label>Nb de stickers</label><input id="sQty" type="number" min="1" step="1" value="20"></div>
+      <div class="field"><label>Coût feuille (€)</label><input id="sSheet" type="number" step="0.01" min="0" value="2"></div>
+    </div>
+    <div class="field-hint" id="sSheetHint">1 feuille · 20 / 20 · Coût feuille / sticker : 0.10 €</div>
+    <div class="sticker-preview">
+      <div id="stickerSVG"></div>
+      <div class="sticker-caption" id="stickerCaption">20 stickers · 1 feuille 300×400mm</div>
+    </div>
+  </div>
+
+  <!-- SUPPORT -->
+  <div class="section">
+    <div class="section-label">Support <span class="qty-badge">optionnel</span></div>
+    <div class="field">
+      <label>Prix du support (€)</label>
+      <input id="sSupport" type="number" step="0.01" min="0" value="0">
+      <div class="field-hint">Ecocup, mug, tote bag... · Laisser à 0 pour vente de stickers seuls.</div>
+    </div>
+  </div>
+
+  <!-- ENCRE & MAINTENANCE -->
+  <div class="section">
+    <div class="section-label">Encre & maintenance</div>
+    <div class="row-2">
+      <div class="field"><label>Cartouche (€)</label><input id="sPC" type="number" step="0.01" min="0" value="45"></div>
+      <div class="field"><label>Encre totale / feuille (ml)</label><input id="sConso" type="number" step="0.01" min="0" value="0"></div>
+    </div>
+    <div class="field-hint" id="sInkDetail">ML total affiché par votre logiciel pour 1 feuille · coût/sticker : 0.000 €</div>
+    <div class="row-2" style="margin-top:10px;">
+      <div class="field"><label>Maint. fixe (€)</label><input id="sMaintFixed" type="number" step="0.05" min="0" value="0.30"></div>
+      <div class="field"><label>Maint. var. (€)</label><input id="sMaintVar" type="number" step="0.01" min="0" value="0"></div>
+    </div>
+    <div class="field-hint">Fixe répartie sur tous les stickers · var. × sticker.</div>
+  </div>
+
+  <!-- PORT -->
+  <div class="section">
+    <div class="section-label">Frais de port <span class="qty-badge">par commande</span></div>
+    <div class="field"><label>Frais de port (€)</label><input id="sShip" type="number" step="0.01" min="0" value="0"></div>
+  </div>
+
+  <!-- PLATEFORME -->
+  <div class="section">
+    <div class="section-label">Plateforme de vente</div>
+    <div class="platform-grid">
+      <label class="platform-card"><input type="radio" name="sPlatform" value="etsy" checked><div class="platform-inner"><div class="platform-name">Etsy</div><div class="platform-fee">10.5% + 0.50€</div></div></label>
+      <label class="platform-card"><input type="radio" name="sPlatform" value="shopify_pay"><div class="platform-inner"><div class="platform-name">Shopify Pay</div><div class="platform-fee">1.9% + 0.30€</div></div></label>
+      <label class="platform-card"><input type="radio" name="sPlatform" value="shopify_pp"><div class="platform-inner"><div class="platform-name">Shopify + PayPal</div><div class="platform-fee">5.49% + 0.49€</div></div></label>
+      <label class="platform-card"><input type="radio" name="sPlatform" value="direct"><div class="platform-inner"><div class="platform-name">Vente directe</div><div class="platform-fee">0%</div></div></label>
+    </div>
+    <div class="platform-detail" id="sPlatformDetail">6.5% commission · 4% Etsy Payments · 0.20€ mise en ligne · 0.30€ fixe · par transaction</div>
+  </div>
+
+  <!-- URSSAF -->
+  <div class="section">
+    <div class="section-label">Charges sociales</div>
+    <div class="toggle-group">
+      <label class="toggle" for="sUrssaf"><span>URSSAF – Auto-entrepreneur BIC (12.3%)</span><input type="checkbox" id="sUrssaf" checked><div class="toggle-switch"></div></label>
+    </div>
+  </div>
+
+  <!-- PRIX -->
+  <div class="section">
+    <div class="section-label">Prix & objectif</div>
+    <div class="toggle-group" style="margin-bottom:11px;">
+      <label class="toggle" for="sLotOn"><span>Vente en lot</span><input type="checkbox" id="sLotOn"><div class="toggle-switch"></div></label>
+    </div>
+    <!-- Mode unité -->
+    <div id="sModeUnite">
+      <div class="row-2">
+        <div class="field"><label>Mon prix / unité (€)</label><input id="sSale" type="number" step="0.01" min="0" value="0"></div>
+        <div class="field"><label>Marge cible (%)</label><input id="sTarget" type="number" min="1" max="90" value="40"></div>
+      </div>
+      <div class="field-hint">Prix par unité vendue · port inclus par commande.</div>
+    </div>
+    <!-- Mode lot -->
+    <div id="sModeLot" style="display:none;">
+      <div class="row-2" style="margin-bottom:9px;">
+        <div class="field"><label>Qté du lot</label><input id="sLotQty" type="number" min="2" step="1" value="5"></div>
+        <div class="field"><label>Prix du lot (€)</label><input id="sLotPrice" type="number" step="0.01" min="0" value="0"></div>
+      </div>
+      <div class="field"><label>Marge cible (%)</label><input id="sTarget2" type="number" min="1" max="90" value="40"></div>
+      <div class="field-hint" id="sLotUnitHint">Prix unitaire : 0.00 €</div>
+      <div class="field-hint">Port inclus 1 fois par lot · maint. fixe répartie sur la session entière.</div>
+    </div>
+  </div>
+
+  <!-- RÉSULTATS -->
+  <div class="result">
+    <div class="result-main">
+      <div class="result-label-sm" id="sSuggestedLabel">Prix conseillé / unité</div>
+      <div class="result-big" id="sSuggested">0.00 €</div>
+      <div class="result-sub" id="sSheetSub"></div>
+    </div>
+    <div class="divider"></div>
+    <div class="result-grid">
+      <div class="result-cell"><div class="lbl" id="sCostLbl">Coût / unité</div><div class="val" id="sCostUnit">0.00 €</div></div>
+      <div class="result-cell"><div class="lbl">Feuille / sticker</div><div class="val" id="sSheetPerUnit">0.00 €</div></div>
+      <div class="result-cell"><div class="lbl" id="sBeLbl">Seuil / unité</div><div class="val" id="sBreakeven">0.00 €</div></div>
+      <div class="result-cell"><div class="lbl" id="sSaleOutLbl">Ton prix</div><div class="val" id="sSaleOut">0.00 €</div></div>
+    </div>
+    <!-- Ink total -->
+    <div class="ink-total">
+      <div><div class="lbl">💧 Encre totale (session)</div><div class="sub" id="sInkSessionLabel">—</div></div>
+      <div class="val" id="sInkTotal">0.00 €</div>
+    </div>
+    <!-- Sheets info -->
+    <div class="result-amort">
+      <div class="lbl">🗒️ Feuilles nécessaires</div>
+      <div class="val" id="sSheetsNeeded">1 feuille</div>
+      <div class="sub" id="sLastSheetInfo">20 / 20 sur la dernière feuille</div>
+    </div>
+    <div class="revenue-cell">
+      <div class="lbl">💼 <span id="sRevenueLbl">Revenu par unité vendue</span></div>
+      <div class="val" id="sRevenue">0.00 €</div>
+    </div>
+    <div class="profit-block">
+      <div class="lbl">💰 <span id="sProfitLbl">Bénéfice net / unité</span></div>
+      <div class="profit-val green" id="sProfit">0.00 €</div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="lbl">📊 Marge réelle</div><div class="val" id="sMargin">—</div></div>
+      <div class="metric"><div class="lbl">📈 × coût</div><div class="val" id="sRatio">—</div></div>
+      <div class="metric"><div class="lbl">⚙️ Charges</div><div class="val" id="sCharges">—</div></div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn-reset" onclick="sReset()">↺ Réinitialiser</button></div>
+</div>
+</div>
+
+<!-- ═══════════════════ TAB SIMPLE ═══════════════════ -->
+<div id="tab-simple" style="display:none;">
+<div class="simple-calc">
+  <div class="calc-display">
+    <div class="calc-expr"   id="calcExpr"></div>
+    <div class="calc-result" id="calcResult">0</div>
+  </div>
+  <div class="calc-grid">
+    <button class="calc-btn fn"   onclick="cFn('clear')">C</button>
+    <button class="calc-btn fn"   onclick="cFn('sign')">±</button>
+    <button class="calc-btn fn"   onclick="cFn('pct')">%</button>
+    <button class="calc-btn op"   onclick="cFn('op','÷')">÷</button>
+    <button class="calc-btn num"  onclick="cFn('num','7')">7</button>
+    <button class="calc-btn num"  onclick="cFn('num','8')">8</button>
+    <button class="calc-btn num"  onclick="cFn('num','9')">9</button>
+    <button class="calc-btn op"   onclick="cFn('op','×')">×</button>
+    <button class="calc-btn num"  onclick="cFn('num','4')">4</button>
+    <button class="calc-btn num"  onclick="cFn('num','5')">5</button>
+    <button class="calc-btn num"  onclick="cFn('num','6')">6</button>
+    <button class="calc-btn op"   onclick="cFn('op','−')">−</button>
+    <button class="calc-btn num"  onclick="cFn('num','1')">1</button>
+    <button class="calc-btn num"  onclick="cFn('num','2')">2</button>
+    <button class="calc-btn num"  onclick="cFn('num','3')">3</button>
+    <button class="calc-btn op"   onclick="cFn('op','+')">+</button>
+    <button class="calc-btn zero" onclick="cFn('num','0')">0</button>
+    <button class="calc-btn num"  onclick="cFn('dot')">.</button>
+    <button class="calc-btn eq"   onclick="cFn('eq')">=</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════════ -->
+<script>
+/* ─── CONSTANTS ─── */
+const MACHINE_COST  = 2699;
+const CART_ML       = 100;
+const AMORT_UNITS   = 10000;
+const MACH_PER_UNIT = MACHINE_COST / AMORT_UNITS;  // 0.2699 €
+
+/* Sticker sheet geometry */
+const SHEET_W   = 300;  // mm
+const SHEET_H   = 400;  // mm
+const STICK_D   = 70;   // mm diameter
+const STICK_R   = 35;   // mm radius
+const S_COLS    = Math.floor(SHEET_W / STICK_D);  // 4
+const S_ROWS    = Math.floor(SHEET_H / STICK_D);  // 5
+const MAX_STICK = S_COLS * S_ROWS;                // 20 per sheet
+
+const PLATFORMS = {
+  etsy:        { pct:0.105,  fixed:0.50, detail:'6.5% commission · 4% Etsy Payments · 0.20€ mise en ligne · 0.30€ fixe · par transaction' },
+  shopify_pay: { pct:0.019,  fixed:0.30, detail:'Shopify Basic · Shopify Payments · 1.9% + 0.30€ par transaction' },
+  shopify_pp:  { pct:0.0549, fixed:0.49, detail:'PayPal 3.49% + 0.49€ · Shopify Basic +2% prestataire externe · par transaction' },
+  direct:      { pct:0,      fixed:0,    detail:'Aucun frais de plateforme · Espèces, virement, ou TPE personnel' },
+};
+
+/* ─── HELPERS ─── */
+const $ = id => document.getElementById(id);
+const v = id => { const e=$(id); return e ? (parseFloat(e.value)||0) : 0; };
+const cb = id => $(id).checked;
+const fmt  = n => isFinite(n) ? n.toFixed(2)+' €' : '∞';
+const fmtP = n => n.toFixed(1)+'%';
+
+function getPlatform(group) {
+  const r = document.querySelector(`input[name="${group}"]:checked`);
+  return r ? PLATFORMS[r.value] : PLATFORMS.etsy;
+}
+function bindPlatform(group, detailId, fn) {
+  document.querySelectorAll(`input[name="${group}"]`).forEach(r => {
+    r.addEventListener('change', () => { $(detailId).textContent = PLATFORMS[r.value].detail; fn(); });
+  });
+}
+
+/* ─── TABS ─── */
+function switchTab(t) {
+  ['uv','sticker','simple'].forEach(id => {
+    $('tab-'+id).style.display = id===t ? '' : 'none';
+    $('btn-'+id).classList.toggle('active', id===t);
+  });
+}
+
+/* ═══════════════════════════
+   UV CALCULATOR
+═══════════════════════════ */
+$('uvLotOn').addEventListener('change', function() {
+  const lot = this.checked;
+  $('uvModeUnite').style.display = lot ? 'none' : '';
+  $('uvModeLot').style.display   = lot ? '' : 'none';
+  uvCalc();
+});
+bindPlatform('uvPlatform', 'uvPlatformDetail', uvCalc);
+document.querySelectorAll('#tab-uv input').forEach(i => i.addEventListener('input', uvCalc));
+
+function uvCalc() {
+  const isLot  = cb('uvLotOn');
+  const lotQty = isLot ? Math.max(2, Math.round(v('uvLotQty'))) : 1;
+  const plat   = getPlatform('uvPlatform');
+  const target = (isLot ? v('uvTarget2') : v('uvTarget')) / 100;
+
+  const pS         = v('pS'), pC = v('pC'), conso = v('conso');
+  const maintFixed = v('maintFixed'), maintVar = v('maintVar');
+  const ship       = v('uvShip');
+  const ink        = (pC / CART_ML) * conso;
+
+  /* Option B: fixe par session, var par pièce */
+  const costVarUnit = pS + ink + maintVar + MACH_PER_UNIT;
+  const costTotal   = costVarUnit * lotQty + maintFixed + ship;
+  const costPerUnit = costTotal / lotQty;
+
+  $('uvInkDetail').textContent = `Coût encre : ${ink.toFixed(2)} € · Cartouche : ${CART_ML} ml`;
+
+  const platPct = plat.pct, platFixed = plat.fixed;
+  const urssaf  = cb('uvUrssaf') ? 0.123 : 0;
+  const chrPct  = platPct + urssaf;
+
+  let saleRev, saleUnit;
+  if (isLot) {
+    saleRev  = v('uvLotPrice');
+    saleUnit = lotQty > 0 ? saleRev / lotQty : 0;
+    $('uvLotUnitHint').textContent = `Prix unitaire : ${saleUnit.toFixed(2)} €`;
+  } else {
+    saleRev  = v('uvSale');
+    saleUnit = saleRev;
+  }
+
+  const denom   = 1 - chrPct - target;
+  const sugg    = denom > 0.001 ? (costTotal + platFixed) / denom : Infinity;
+  const suggU   = sugg / lotQty;
+  const beRev   = (1-chrPct) > 0 ? (costTotal + platFixed) / (1-chrPct) : 0;
+  const beUnit  = beRev / lotQty;
+
+  const platChr = platPct * saleRev + platFixed;
+  const urssChr = urssaf * saleRev;
+  const profit  = saleRev - costTotal - platChr - urssChr;
+  const margin  = saleRev > 0 ? (profit / saleRev) * 100 : 0;
+  const coeff   = costTotal > 0 ? saleRev / costTotal : 0;
+
+  /* Machine amort */
+  const amortPct = saleUnit > 0 ? (MACH_PER_UNIT / saleUnit) * 100 : 0;
+  const ppu      = profit / lotQty;
+  const uta      = ppu > 0 ? Math.ceil(MACHINE_COST / ppu) : null;
+  const barW     = Math.min(100, (MACH_PER_UNIT / Math.max(0.01, costVarUnit)) * 100);
+
+  $('uvAmortQty').textContent     = lotQty;
+  $('uvAmortOnPrice').textContent = saleUnit > 0 ? fmtP(amortPct) : '—';
+  $('uvAmortFill').style.width    = barW + '%';
+  $('uvAmortMsg').textContent     = uta ? `≈ ${uta.toLocaleString('fr-FR')} pièces pour amortir la machine` : '0.27 € inclus dans le coût unitaire';
+  $('uvAmortUnitsNeeded').textContent = uta ? `Amorti en ≈ ${uta.toLocaleString('fr-FR')} pièces au prix actuel` : '—';
+
+  /* Ink total */
+  const inkTotal = ink * lotQty;
+  $('uvInkTotal').textContent   = fmt(inkTotal);
+  $('uvInkQtyLabel').textContent = `${lotQty} pièce${lotQty>1?'s':''} × ${ink.toFixed(2)} €`;
+
+  /* Display */
+  if (isLot) {
+    $('uvSuggestedLabel').textContent = `Prix conseillé (lot de ${lotQty} pcs)`;
+    $('uvSuggested').textContent      = fmt(sugg);
+    $('uvSuggestedSub').style.display = '';
+    $('uvSuggestedSub').textContent   = `→ ${isFinite(suggU)?suggU.toFixed(2):'∞'} € / unité`;
+    $('uvSaleOutLabel').textContent   = 'Ton prix / lot';
+    $('uvSaleOut').textContent        = fmt(saleRev);
+    $('uvTxLabel').textContent        = `lot × ${lotQty} pcs`;
+    $('uvRevenue').textContent        = fmt(saleRev);
+    $('uvBreakeven').textContent      = fmt(beRev);
+  } else {
+    $('uvSuggestedLabel').textContent = 'Prix conseillé (unité)';
+    $('uvSuggested').textContent      = fmt(suggU);
+    $('uvSuggestedSub').style.display = 'none';
+    $('uvSaleOutLabel').textContent   = 'Ton prix / unité';
+    $('uvSaleOut').textContent        = fmt(saleRev);
+    $('uvTxLabel').textContent        = '1 unité';
+    $('uvRevenue').textContent        = fmt(saleRev);
+    $('uvBreakeven').textContent      = fmt(beUnit);
+  }
+
+  $('uvCost').textContent    = fmt(costTotal);
+  $('uvCostUnit').textContent = fmt(costPerUnit);
+  const pe = $('uvProfit');
+  pe.textContent = fmt(profit);
+  pe.className   = 'profit-val ' + (profit>=0?'green':'red');
+  $('uvMargin').textContent  = saleRev > 0 ? fmtP(margin) : '—';
+  $('uvRatio').textContent   = costTotal > 0 ? '×'+coeff.toFixed(2) : '—';
+  $('uvCharges').textContent = fmtP(chrPct * 100);
+}
+
+function uvReset() {
+  const d = {pS:1,pC:45,conso:0,maintFixed:0.55,maintVar:0,uvShip:0,uvSale:0,uvTarget:40,uvLotQty:2,uvLotPrice:0,uvTarget2:40};
+  Object.entries(d).forEach(([id,val])=>{ const e=$(id); if(e) e.value=val; });
+  $('uvUrssaf').checked=true; $('uvLotOn').checked=false;
+  $('uvModeUnite').style.display=''; $('uvModeLot').style.display='none';
+  document.querySelector('input[name="uvPlatform"][value="etsy"]').checked=true;
+  $('uvPlatformDetail').textContent=PLATFORMS.etsy.detail;
+  uvCalc();
+}
+
+/* ═══════════════════════════
+   STICKER CALCULATOR
+═══════════════════════════ */
+bindPlatform('sPlatform', 'sPlatformDetail', sCalc);
+$('sLotOn').addEventListener('change', function() {
+  const lot = this.checked;
+  $('sModeUnite').style.display = lot ? 'none' : '';
+  $('sModeLot').style.display   = lot ? '' : 'none';
+  sCalc();
+});
+document.querySelectorAll('#tab-sticker input').forEach(i => i.addEventListener('input', sCalc));
+
+/* ── SVG GENERATOR ── */
+function renderStickerSVG(qtyTotal) {
+  const nbSheets   = Math.ceil(qtyTotal / MAX_STICK);
+  const lastQty    = qtyTotal % MAX_STICK || MAX_STICK;
+  const stackCount = Math.min(nbSheets - 1, 3);
+
+  /* SVG canvas includes space for stacked sheets offset */
+  const svgW   = 224;
+  const svgH   = 300;
+  const stackOff = stackCount * 7;
+  const totalW = svgW + stackOff;
+  const totalH = svgH + stackOff;
+
+  const scale  = svgW / SHEET_W;           // 224/300 ≈ 0.747
+  const mX     = (SHEET_W - S_COLS*STICK_D) / 2;   // 10mm
+  const mY     = (SHEET_H - S_ROWS*STICK_D) / 2;   // 25mm
+  const rPx    = STICK_R * scale;
+
+  /* Background sheets (stacked) */
+  let stack = '';
+  for (let i = stackCount; i >= 1; i--) {
+    const ox = (stackCount - i + 1) * 7;
+    const oy = (stackCount - i + 1) * 7;
+    stack += `<rect x="${ox}" y="${oy}" width="${svgW}" height="${svgH}" rx="5"
+      fill="rgba(45,65,47,0.75)" stroke="rgba(185,140,89,0.12)" stroke-width="1"/>`;
+  }
+
+  /* Main sheet circles */
+  let circles = '';
+  for (let row = 0; row < S_ROWS; row++) {
+    for (let col = 0; col < S_COLS; col++) {
+      const idx    = row * S_COLS + col;
+      const active = idx < lastQty;
+      const cx     = ((mX + STICK_R + col * STICK_D) * scale).toFixed(1);
+      const cy     = ((mY + STICK_R + row * STICK_D) * scale).toFixed(1);
+      circles += `<circle cx="${cx}" cy="${cy}" r="${rPx.toFixed(1)}"
+        fill="${active ? 'rgba(185,140,89,0.22)' : 'rgba(0,0,0,0.15)'}"
+        stroke="${active ? '#B98C59' : 'rgba(166,184,160,0.15)'}"
+        stroke-width="${active ? 1.5 : 0.8}"/>`;
+      if (active) {
+        const globalNum = (nbSheets - 1) * MAX_STICK + idx + 1;
+        circles += `<text x="${cx}" y="${(parseFloat(cy)+3.5).toFixed(1)}"
+          text-anchor="middle" font-size="8.5" fill="rgba(185,140,89,0.95)"
+          font-family="monospace" font-weight="500">${globalNum}</text>`;
+      }
+    }
+  }
+
+  /* Multi-sheet badge */
+  const badge = nbSheets > 1
+    ? `<rect x="${svgW-72}" y="7" width="65" height="19" rx="9"
+        fill="rgba(185,140,89,0.25)" stroke="rgba(185,140,89,0.55)" stroke-width="1"/>
+       <text x="${svgW-39}" y="20" text-anchor="middle" font-size="8.5" fill="#d4a96e"
+        font-family="monospace" font-weight="500">${nbSheets} feuilles</text>`
+    : '';
+
+  /* Last sheet label (bottom center) */
+  const sheetLabel = nbSheets > 1
+    ? `Feuille ${nbSheets}/${nbSheets} · ${lastQty}/${MAX_STICK} stickers`
+    : `${qtyTotal}/${MAX_STICK} stickers · 1 feuille`;
+
+  return `<svg width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}" xmlns="http://www.w3.org/2000/svg">
+    ${stack}
+    <rect width="${svgW}" height="${svgH}" rx="5"
+      fill="rgba(243,240,235,0.05)" stroke="rgba(166,184,160,0.28)" stroke-width="1"/>
+    ${circles}
+    ${badge}
+    <text x="${svgW/2}" y="${svgH-6}" text-anchor="middle" font-size="6.5"
+      fill="rgba(122,145,117,0.55)" font-family="monospace">${sheetLabel}</text>
+  </svg>`;
+}
+
+function sCalc() {
+  const isLot    = cb('sLotOn');
+  const lotQty   = isLot ? Math.max(2, Math.round(v('sLotQty'))) : 1;
+  const qty      = Math.max(1, Math.round(v('sQty')));
+  const sheetCst = v('sSheet');
+  const support  = v('sSupport');
+  const pC       = v('sPC');
+  const conso    = v('sConso');
+  const mF       = v('sMaintFixed');
+  const mV       = v('sMaintVar');
+  const ship     = v('sShip');
+  const target   = (isLot ? v('sTarget2') : v('sTarget')) / 100;
+  const plat     = getPlatform('sPlatform');
+
+  /* Sheets needed */
+  const nbSheets     = Math.ceil(qty / MAX_STICK);
+  const lastSheetQty = qty % MAX_STICK || MAX_STICK;
+  const sheetPerUnit = (nbSheets * sheetCst) / qty;
+
+  /* Ink: total ml affiché par le logiciel pour 1 feuille (max 20 stickers).
+     Pour qty > 20 : extrapolation linéaire depuis la mesure 1 feuille. */
+  const refQty       = Math.min(qty, MAX_STICK);
+  const mlPerSticker = refQty > 0 ? conso / refQty : 0;
+  const ink          = (pC / CART_ML) * mlPerSticker;
+
+  /* Coût par unité (hors port) */
+  const costVarUnit = support + sheetPerUnit + ink + mV;
+  const fixedPerU   = qty > 0 ? mF / qty : 0;
+  const costPerUnit = costVarUnit + fixedPerU;
+
+  /* Coût de la transaction :
+     - Unité : costPerUnit + port
+     - Lot   : costPerUnit × lotQty + port (port 1 seule fois pour le lot) */
+  const costTransaction = isLot
+    ? costPerUnit * lotQty + ship
+    : costPerUnit + ship;
+
+  /* Charges */
+  const platPct = plat.pct, platFixed = plat.fixed;
+  const urssaf  = cb('sUrssaf') ? 0.123 : 0;
+  const chrPct  = platPct + urssaf;
+
+  /* Prix de vente */
+  let saleRev, saleUnitDisplay;
+  if (isLot) {
+    saleRev         = v('sLotPrice');
+    saleUnitDisplay = lotQty > 0 ? saleRev / lotQty : 0;
+    $('sLotUnitHint').textContent = `Prix unitaire : ${saleUnitDisplay.toFixed(2)} €`;
+  } else {
+    saleRev         = v('sSale');
+    saleUnitDisplay = saleRev;
+  }
+
+  /* Prix conseillé */
+  const denom = 1 - chrPct - target;
+  const sugg  = denom > 0.001 ? (costTransaction + platFixed) / denom : Infinity;
+  const suggUnit = isLot ? sugg / lotQty : sugg;
+
+  /* Seuil rentabilité */
+  const beD = 1 - chrPct;
+  const be  = beD > 0 ? (costTransaction + platFixed) / beD : 0;
+  const beUnit = isLot ? be / lotQty : be;
+
+  /* Bénéfice */
+  const platChr = platPct * saleRev + platFixed;
+  const urssChr = urssaf * saleRev;
+  const profit  = saleRev - costTransaction - platChr - urssChr;
+  const margin  = saleRev > 0 ? (profit / saleRev) * 100 : 0;
+  const coeff   = costTransaction > 0 ? saleRev / costTransaction : 0;
+
+  /* Encre totale session */
+  const inkTotalSession = ink * qty;
+
+  /* Hints */
+  $('sSheetHint').textContent =
+    `${nbSheets} feuille${nbSheets>1?'s':''} · ${lastSheetQty}/${MAX_STICK} sur la dernière · Coût feuille/sticker : ${sheetPerUnit.toFixed(3)} €`;
+  const extrapolNote = qty > MAX_STICK ? ` · extrapolé ×${nbSheets} feuilles` : '';
+  $('sInkDetail').textContent =
+    `${mlPerSticker.toFixed(3)} ml/sticker · ${ink.toFixed(3)} €/sticker · base : ${refQty} stickers${extrapolNote}`;
+
+  /* SVG */
+  $('stickerSVG').innerHTML = renderStickerSVG(qty);
+  $('stickerCaption').textContent =
+    `${qty} sticker${qty>1?'s':''} · ${nbSheets} feuille${nbSheets>1?'s':''} 300×400mm`;
+
+  /* Infos feuilles */
+  $('sSheetsNeeded').textContent = `${nbSheets} feuille${nbSheets>1?'s':''} · ${(nbSheets*sheetCst).toFixed(2)} € total`;
+  $('sLastSheetInfo').textContent = nbSheets > 1
+    ? `${lastSheetQty} / ${MAX_STICK} stickers sur la dernière feuille`
+    : `${qty} / ${MAX_STICK} stickers sur la feuille`;
+
+  /* Encre totale */
+  const totalMlSession = mlPerSticker * qty;
+  $('sInkTotal').textContent        = fmt(inkTotalSession);
+  $('sInkSessionLabel').textContent = `${totalMlSession.toFixed(1)} ml total · ${qty} × ${mlPerSticker.toFixed(3)} ml`;
+
+  $('sSheetPerUnit').textContent = sheetPerUnit.toFixed(3)+' €';
+
+  /* Affichage résultats selon mode */
+  const hasSupport = support > 0;
+  const unitLabel  = hasSupport ? 'produit' : 'sticker';
+
+  if (isLot) {
+    $('sSuggestedLabel').textContent = `Prix conseillé (lot de ${lotQty})`;
+    $('sSuggested').textContent      = fmt(sugg);
+    $('sSheetSub').textContent       = `→ ${isFinite(suggUnit)?suggUnit.toFixed(2):'∞'} € / ${unitLabel}`;
+    $('sCostLbl').textContent        = `Coût / lot (${lotQty})`;
+    $('sCostUnit').textContent       = fmt(costTransaction);
+    $('sBeLbl').textContent          = `Seuil / lot`;
+    $('sBreakeven').textContent      = fmt(be);
+    $('sSaleOutLbl').textContent     = `Ton prix / lot`;
+    $('sSaleOut').textContent        = fmt(saleRev);
+    $('sRevenueLbl').textContent     = `Revenu par lot vendu (${lotQty} ${unitLabel}s)`;
+    $('sRevenue').textContent        = fmt(saleRev);
+    $('sProfitLbl').textContent      = `Bénéfice net / lot`;
+  } else {
+    $('sSuggestedLabel').textContent = `Prix conseillé / ${unitLabel}`;
+    $('sSuggested').textContent      = fmt(sugg);
+    $('sSheetSub').textContent       = '';
+    $('sCostLbl').textContent        = `Coût / ${unitLabel}`;
+    $('sCostUnit').textContent       = fmt(costTransaction);
+    $('sBeLbl').textContent          = `Seuil / ${unitLabel}`;
+    $('sBreakeven').textContent      = fmt(beUnit);
+    $('sSaleOutLbl').textContent     = `Ton prix`;
+    $('sSaleOut').textContent        = fmt(saleRev);
+    $('sRevenueLbl').textContent     = `Revenu par ${unitLabel} vendu`;
+    $('sRevenue').textContent        = fmt(saleRev);
+    $('sProfitLbl').textContent      = `Bénéfice net / ${unitLabel}`;
+  }
+
+  const pe = $('sProfit');
+  pe.textContent = fmt(profit);
+  pe.className   = 'profit-val ' + (profit>=0?'green':'red');
+
+  $('sMargin').textContent  = saleRev > 0 ? fmtP(margin) : '—';
+  $('sRatio').textContent   = costTransaction > 0 ? '×'+coeff.toFixed(2) : '—';
+  $('sCharges').textContent = fmtP(chrPct * 100);
+}
+
+function sReset() {
+  const d = {sQty:20,sSheet:2,sSupport:0,sPC:45,sConso:0,sMaintFixed:0.30,sMaintVar:0,sShip:0,sSale:0,sTarget:40,sLotQty:5,sLotPrice:0,sTarget2:40};
+  Object.entries(d).forEach(([id,val])=>{ const e=$(id); if(e) e.value=val; });
+  $('sUrssaf').checked=true; $('sLotOn').checked=false;
+  $('sModeUnite').style.display=''; $('sModeLot').style.display='none';
+  document.querySelector('input[name="sPlatform"][value="etsy"]').checked=true;
+  $('sPlatformDetail').textContent=PLATFORMS.etsy.detail;
+  sCalc();
+}
+
+/* ═══════════════════════════
+   SIMPLE CALCULATOR
+═══════════════════════════ */
+const C = { display:'0', expr:'', firstNum:null, op:null, justCalc:false, hasDot:false };
+function cUpdate() { $('calcResult').textContent=C.display; $('calcExpr').textContent=C.expr; }
+function cFlash()  { const e=$('calcResult'); e.classList.add('flash'); setTimeout(()=>e.classList.remove('flash'),150); }
+function cFn(type,val) {
+  switch(type) {
+    case 'clear': C.display='0'; C.expr=''; C.firstNum=null; C.op=null; C.justCalc=false; C.hasDot=false; break;
+    case 'num':
+      if(C.justCalc){ C.display=val; C.justCalc=false; C.hasDot=false; }
+      else C.display = C.display==='0'?val:C.display+val; break;
+    case 'dot':
+      if(C.justCalc){ C.display='0.'; C.justCalc=false; C.hasDot=true; break; }
+      if(!C.hasDot){ C.display+='.'; C.hasDot=true; } break;
+    case 'sign': if(C.display!=='0') C.display=C.display.startsWith('-')?C.display.slice(1):'-'+C.display; break;
+    case 'pct': { const n=parseFloat(C.display); C.display=cFmt(n/100); C.hasDot=C.display.includes('.'); } break;
+    case 'op': {
+      const n=parseFloat(C.display);
+      if(C.op!==null&&!C.justCalc){ const r=cCalc(C.firstNum,n,C.op); C.display=cFmt(r); C.firstNum=r; }
+      else C.firstNum=n;
+      C.op=val; C.expr=C.display+' '+val; C.justCalc=true; C.hasDot=false; } break;
+    case 'eq':
+      if(C.op===null) break;
+      { const n=parseFloat(C.display), r=cCalc(C.firstNum,n,C.op);
+        C.expr=`${cFmt(C.firstNum)} ${C.op} ${cFmt(n)} =`; C.display=cFmt(r); cFlash();
+        C.firstNum=null; C.op=null; C.justCalc=true; C.hasDot=C.display.includes('.'); } break;
+  }
+  cUpdate();
+}
+function cCalc(a,b,op){ return op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:op==='÷'&&b!==0?a/b:NaN; }
+function cFmt(n){ if(!isFinite(n)||isNaN(n))return 'Erreur'; return String(Math.round(n*1e10)/1e10); }
+
+document.addEventListener('keydown', e => {
+  if($('tab-simple').style.display==='none') return;
+  const k=e.key;
+  if(k>='0'&&k<='9') cFn('num',k);
+  else if(k==='.') cFn('dot');
+  else if(k==='+') cFn('op','+');
+  else if(k==='-') cFn('op','−');
+  else if(k==='*') cFn('op','×');
+  else if(k==='/'){ e.preventDefault(); cFn('op','÷'); }
+  else if(k==='Enter'||k==='=') cFn('eq');
+  else if(k==='Escape') cFn('clear');
+  else if(k==='Backspace'){
+    if(!C.justCalc&&C.display.length>1){ C.display=C.display.slice(0,-1); C.hasDot=C.display.includes('.'); }
+    else{ C.display='0'; C.hasDot=false; }
+    cUpdate();
+  }
+});
+
+/* ─── INIT ─── */
+uvCalc();
+sCalc();
+</script>
+</body>
+</html>
